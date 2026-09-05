@@ -775,9 +775,10 @@ dom_exception _dom_node_insert_before(dom_node_internal *node,
 		_dom_node_detach(new_child);
 	}
 
-	/* When a Node is attached, it should be removed from the pending 
-	 * list */
-	dom_node_remove_pending(new_child);
+	/* When a Node is attached, it should be removed from the pending
+	 * list. A DocumentFragment isn't attached, only its children are. */
+	if (new_child->type != DOM_DOCUMENT_FRAGMENT_NODE)
+		dom_node_remove_pending(new_child);
 
 	/* If new_child is a DocumentFragment, insert its children.
 	 * Otherwise, insert new_child */
@@ -929,9 +930,10 @@ dom_exception _dom_node_replace_child(dom_node_internal *node,
 		_dom_node_detach(new_child);
 	}
 
-	/* When a Node is attached, it should be removed from the pending 
-	 * list */
-	dom_node_remove_pending(new_child);
+	/* When a Node is attached, it should be removed from the pending
+	 * list. A DocumentFragment isn't attached, only its children are. */
+	if (new_child->type != DOM_DOCUMENT_FRAGMENT_NODE)
+		dom_node_remove_pending(new_child);
 
 	/* Perform the replacement */
 	_dom_node_replace(old_child, new_child);

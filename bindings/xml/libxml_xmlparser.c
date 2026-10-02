@@ -177,8 +177,7 @@ dom_xml_parser *dom_xml_parser_create(const char *enc, const char *int_enc,
 	}
 
 	/* Set options of parsing context */
-	ret = xmlCtxtUseOptions(parser->xml_ctx, XML_PARSE_DTDATTR | 
-			XML_PARSE_DTDLOAD);
+	ret = xmlCtxtUseOptions(parser->xml_ctx, XML_PARSE_DTDATTR | XML_PARSE_NONET);
 	if (ret != 0) {
 		msg(DOM_MSG_CRITICAL, mctx, "Failed setting parser options");
 		xmlFreeParserCtxt(parser->xml_ctx);
@@ -999,6 +998,14 @@ void xml_parser_entity_decl(void *ctx, const xmlChar *name,
 
 	if (parser->err != DOM_NO_ERR)
 		return;
+
+	/* Ban external entities of any description */
+	if (type != XML_INTERNAL_GENERAL_ENTITY &&
+			type != XML_INTERNAL_PARAMETER_ENTITY &&
+			type != XML_INTERNAL_PREDEFINED_ENTITY) {
+		parser->err = DOM_NOT_SUPPORTED_ERR;
+		return;
+	}
 
 	if (parser->current != (dom_node *) parser->doc) {
 		/* Ignore DTDs appearing after the root element */

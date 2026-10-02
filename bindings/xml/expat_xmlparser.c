@@ -178,18 +178,15 @@ expat_xmlparser_end_element_handler(void *_parser,
 
 	assert(parser->current);
 
-	err = dom_node_get_parent_node(parser->current, &parent);
-
-	if (parent == NULL || parent == (dom_node *)parser->doc) {
-		/* The XML has tried to close more than it should */
-		if (parent != NULL)
-			dom_node_unref(parent);
+	if (parser->current == (dom_node *) parser->doc) {
 		parser->msg(DOM_MSG_CRITICAL, parser->mctx,
 			    "Attempted to close more than was opened.");
 		return;
 	}
 
-	if (err != DOM_NO_ERR) {
+	err = dom_node_get_parent_node(parser->current, &parent);
+
+	if (err != DOM_NO_ERR || parent == NULL) {
 		parser->msg(DOM_MSG_CRITICAL, parser->mctx,
 			    "Unable to find a parent while closing element.");
 		return;

@@ -307,58 +307,14 @@ expat_xmlparser_external_entity_ref_handler(XML_Parser parser,
 					    const XML_Char *system_id,
 					    const XML_Char *public_id)
 {
-	FILE *fh;
-	XML_Parser subparser;
-	unsigned char data[1024];
-	size_t len;
-	enum XML_Status status;
-
+	UNUSED(parser);
+	UNUSED(context);
 	UNUSED(base);
 	UNUSED(public_id);
+	UNUSED(system_id);
 
-	if (system_id == NULL)
-		return XML_STATUS_OK;
-
-	/* If the ID is a network URI, return (see bug 2313 and below) */
-	if ((strncmp(system_id, "http://", 7) == 0) ||
-		(strncmp(system_id, "https://", 8) == 0)) {
-		return XML_STATUS_OK;
-	}
-
-	/*\todo This needs fixing.  Our system_id, if not
-	 * absolute, needs to be made absolute relative to
-	 * base before being opened.  It should also be
-	 * passed back to the client to be opened, as network
-	 * addresses need special handling and local files
-	 * should also have the file:// scheme, so fopen is
-	 * not necessarily going to work. */
-	fh = fopen(system_id, "r");
-
-	if (fh == NULL)
-		return XML_STATUS_OK;
-
-	subparser = XML_ExternalEntityParserCreate(parser,
-						   context,
-						   NULL);
-
-	if (subparser == NULL) {
-		fclose(fh);
-		return XML_STATUS_OK;
-	}
-
-	/* Parse the file bit by bit */
-	while ((len = fread(data, 1, 1024, fh)) > 0) {
-		status = XML_Parse(subparser, (const char *)data, len, 0);
-		if (status != XML_STATUS_OK) {
-			XML_ParserFree(subparser);
-			fclose(fh);
-			return XML_STATUS_OK;
-		}
-	}
-	XML_Parse(subparser, "", 0, 1);
-	XML_ParserFree(subparser);
-	fclose(fh);
-	return XML_STATUS_OK;
+	/* Forbid all external entities */
+	return XML_STATUS_ERROR;
 }
 
 static void
@@ -536,7 +492,7 @@ dom_xml_parser_create(const char *enc, const char *int_enc,
 				    expat_xmlparser_cdata_handler);
 
 	XML_SetParamEntityParsing(parser->parser,
-				  XML_PARAM_ENTITY_PARSING_ALWAYS);
+				  XML_PARAM_ENTITY_PARSING_NEVER);
 
 	XML_SetExternalEntityRefHandler(parser->parser,
 					expat_xmlparser_external_entity_ref_handler);

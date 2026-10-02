@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!DOCTYPE foo [
+<!ENTITY % bar PUBLIC 'bar' '/etc/group'>
+<!ENTITY bar PUBLIC 'bar' '/etc/group'>
+<!ENTITY % foo "bar">
+<!ENTITY foo "bar">
+<!ENTITY % test SYSTEM '/etc/passwd'>
+<!ENTITY test SYSTEM '/etc/passwd'>
+]>
+<foo>&test;</foo>

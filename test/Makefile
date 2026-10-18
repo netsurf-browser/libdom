@@ -57,6 +57,7 @@ endif
 	$(Q)$(ECHO) "normalize	Normalize nodes	normalize" >> $@
 	$(Q)$(ECHO) "normalize2	Normalize nodes	normalize2" >> $@
 	$(Q)$(ECHO) "parsehtml	Parse HTML	parsehtml" >> $@
+	$(Q)$(ECHO) "fuzzhtml	Fuzz HTML	fuzzhtml" >>$@
 	$(Q)$(ECHO) "parsexml	Parse XML	parsexml" >> $@
 	$(Q)$(ECHO) "xfailparsexml	Parse bad XML	xfailparsexml" >> $@
 
@@ -65,6 +66,7 @@ TEST_PREREQS := $(TEST_PREREQS) $(DIR)INDEX
 DIR_TEST_ITEMS := $(DIR_TEST_ITEMS) normalize:normalize.c;$(testutils_files)
 DIR_TEST_ITEMS := $(DIR_TEST_ITEMS) normalize2:normalize2.c;$(testutils_files)
 DIR_TEST_ITEMS := $(DIR_TEST_ITEMS) parsehtml:parsehtml.c;$(testutils_files)
+DIR_TEST_ITEMS := $(DIR_TEST_ITEMS) fuzzhtml:fuzzhtml.c;$(testutils_files)
 DIR_TEST_ITEMS := $(DIR_TEST_ITEMS) parsexml:parsexml.c;$(testutils_files)
 DIR_TEST_ITEMS := $(DIR_TEST_ITEMS) xfailparsexml:xfailparsexml.c;$(testutils_files)
 # Include the level 1 core tests

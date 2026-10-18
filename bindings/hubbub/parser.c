@@ -52,6 +52,8 @@ struct dom_hubbub_parser {
 	dom_script script;      /**< Script callback function */
 
 	void *mctx;		/**< Pointer to client data */
+
+	dom_string *current_name;	/**< In-flight name, if any */
 };
 
 /* Forward declaration to break reference loop */
@@ -508,6 +510,53 @@ static hubbub_error has_children(void *parser, void *node, bool *result)
 	return HUBBUB_OK;
 }
 
+static hubbub_error free_name(void *parser, const uint8_t *ptr, size_t len)
+{
+	dom_hubbub_parser *dom_parser = (dom_hubbub_parser *) parser;
+
+	if (dom_parser->current_name == NULL ||
+			ptr != (const uint8_t *) dom_string_data(
+				dom_parser->current_name) ||
+			len != dom_string_byte_length(
+				dom_parser->current_name)) {
+		return HUBBUB_INVALID;
+	}
+
+	dom_string_unref(dom_parser->current_name);
+	dom_parser->current_name = NULL;
+
+	return HUBBUB_OK;
+}
+
+static hubbub_error get_name(void *parser, void *node, const uint8_t **ptr,
+		size_t *len, hubbub_tree_name_releasefunc *releasefunc)
+{
+	dom_hubbub_parser *dom_parser = (dom_hubbub_parser *) parser;
+	dom_exception err;
+
+	if (dom_parser->current_name != NULL) {
+		dom_parser->msg(DOM_MSG_CRITICAL, dom_parser->mctx,
+				"Name already in flight");
+		return HUBBUB_INVALID;
+	}
+
+	err = dom_node_get_node_name((struct dom_node *) node,
+			&dom_parser->current_name);
+	if (err != DOM_NO_ERR) {
+		dom_parser->msg(DOM_MSG_CRITICAL, dom_parser->mctx,
+				"Failed reading node name");
+		return HUBBUB_UNKNOWN;
+	}
+	if (dom_parser->current_name == NULL)
+		return HUBBUB_UNKNOWN;
+
+	*ptr = (const uint8_t *) dom_string_data(dom_parser->current_name);
+	*len = dom_string_byte_length(dom_parser->current_name);
+	*releasefunc = free_name;
+
+	return HUBBUB_OK;
+}
+
 static hubbub_error form_associate(void *parser, void *form, void *node)
 {
 	dom_hubbub_parser *dom_parser = (dom_hubbub_parser *) parser;
@@ -707,6 +756,7 @@ static hubbub_tree_handler tree_handler = {
 	clone_node,
 	reparent_children,
 	get_parent,
+	get_name,
 	has_children,
 	form_associate,
 	add_attributes,
@@ -797,6 +847,8 @@ dom_hubbub_parser_create(dom_hubbub_parser_params *params,
 	} else {
 		binding->script = params->script;
 	}
+
+	binding->current_name = NULL;
 
 	/* create hubbub parser */
 	error = hubbub_parser_create(binding->encoding,
@@ -929,6 +981,8 @@ dom_hubbub_fragment_parser_create(dom_hubbub_parser_params *params,
 		binding->script = params->script;
 	}
 
+	binding->current_name = NULL;
+
 	/* create hubbub parser */
 	error = hubbub_parser_create(binding->encoding,
 				     params->fix_enc,
@@ -998,6 +1052,11 @@ void dom_hubbub_parser_destroy(dom_hubbub_parser *parser)
 {
 	hubbub_parser_destroy(parser->parser);
 	parser->parser = NULL;
+
+	if (parser->current_name != NULL) {
+		dom_string_unref(parser->current_name);
+		parser->current_name = NULL;
+	}
 
 	if (parser->doc != NULL) {
 		dom_node_unref((struct dom_node *) parser->doc);

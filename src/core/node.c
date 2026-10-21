@@ -2663,7 +2663,6 @@ dom_exception _dom_node_dispatch_node_change_event(dom_document *doc,
 		dom_node_internal *node, dom_node_internal *related,
 		dom_mutation_type change, bool *success)
 {
-	dom_node_internal *target;
 	dom_exception err;
 
 	/* Fire change event at immediate target */
@@ -2672,29 +2671,34 @@ dom_exception _dom_node_dispatch_node_change_event(dom_document *doc,
 	if (err != DOM_NO_ERR)
 		return err;
 
-	/* Fire document change event at subtree */
-	target = node->first_child;
-	while (target != NULL) {
-		err = _dom_dispatch_node_change_document_event(doc, target, 
-				change, success);
-		if (err != DOM_NO_ERR)
-			return err;
+#ifdef SUPPORT_LEGACY_DOCUMENT_MUTATION_EVENTS
+	{
+		/* Fire document change event at subtree */
+		dom_node_internal *target = node->first_child;
+		while (target != NULL) {
+			err = _dom_dispatch_node_change_document_event(doc,
+					target, change, success);
+			if (err != DOM_NO_ERR)
+				return err;
 
-		if (target->first_child != NULL) {
-			target = target->first_child;
-		} else if (target->next != NULL) {
-			target = target->next;
-		} else {
-			dom_node_internal *parent = target->parent;
+			if (target->first_child != NULL) {
+				target = target->first_child;
+			} else if (target->next != NULL) {
+				target = target->next;
+			} else {
+				dom_node_internal *parent = target->parent;
 
-			while (parent != node && target == parent->last_child) {
-				target = parent;
-				parent = target->parent;
+				while (parent != node &&
+						target == parent->last_child) {
+					target = parent;
+					parent = target->parent;
+				}
+
+				target = target->next;
 			}
-
-			target = target->next;
 		}
 	}
+#endif
 
 	return DOM_NO_ERR;
 }

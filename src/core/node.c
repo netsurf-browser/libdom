@@ -2128,9 +2128,18 @@ dom_exception _dom_node_attach_range(dom_node_internal *first,
 		dom_node_internal *previous, 
 		dom_node_internal *next)
 {
-	dom_exception err;
-	bool success = true;
+	bool success;
 	dom_node_internal *n;
+
+	/* Sanity */
+	assert((first->parent == NULL && last->parent == NULL) ||
+			(first->parent == last->parent &&
+			 first->parent->type == DOM_DOCUMENT_FRAGMENT_NODE));
+	if ((first->parent != NULL || last->parent != NULL) &&
+			(first->parent != last->parent ||
+			 first->parent->type != DOM_DOCUMENT_FRAGMENT_NODE)) {
+		return DOM_HIERARCHY_REQUEST_ERR;
+	}
 
 	first->previous = previous;
 	last->next = next;
@@ -2147,18 +2156,16 @@ dom_exception _dom_node_attach_range(dom_node_internal *first,
 
 	for (n = first; n != last->next; n = n->next) {
 		n->parent = parent;
-		/* Dispatch a DOMNodeInserted event */
-		err = dom_node_dispatch_node_change_event(parent->owner, 
+		/* Dispatch a DOMNodeInserted event: we care not if it fails */
+		success = true;
+		(void) dom_node_dispatch_node_change_event(parent->owner,
 				n, parent, DOM_MUTATION_ADDITION, &success);
-		if (err != DOM_NO_ERR)
-			return err;
 	}
 
+	/* Dispatch a DOMSubtreeModified event: we care not if it fails */
 	success = true;
-	err = _dom_dispatch_subtree_modified_event(parent->owner, parent,
+	(void) _dom_dispatch_subtree_modified_event(parent->owner, parent,
 			&success);
-	if (err != DOM_NO_ERR)
-		return err;
 
 	return DOM_NO_ERR;
 }
@@ -2174,38 +2181,44 @@ dom_exception _dom_node_attach_range(dom_node_internal *first,
 dom_exception _dom_node_detach_range(dom_node_internal *first,
 		dom_node_internal *last)
 {
-	bool success = true;
-	dom_node_internal *parent;
+	bool success;
+	dom_node_internal *parent = first->parent;
 	dom_node_internal *n;
-	dom_exception err = DOM_NO_ERR;
+
+	/* Sanity */
+	assert(last->parent == parent);
+	if (last->parent != parent) {
+		return DOM_HIERARCHY_REQUEST_ERR;
+	}
+
+	for (n = first; n != last->next; n = n->next) {
+		/* Dispatch a DOMNodeRemoval event: we care not if it fails */
+		success = true;
+		(void) dom_node_dispatch_node_change_event(n->owner, n,
+				n->parent, DOM_MUTATION_REMOVAL, &success);
+		/* Invalidate the node's parent */
+		n->parent = NULL;
+	}
 
 	if (first->previous != NULL)
 		first->previous->next = last->next;
 	else
-		first->parent->first_child = last->next;
+		parent->first_child = last->next;
 
 	if (last->next != NULL)
 		last->next->previous = first->previous;
 	else
-		last->parent->last_child = first->previous;
-
-	parent = first->parent;
-	for (n = first; n != last->next; n = n->next) {
-		/* Dispatch a DOMNodeRemoval event */
-		err = dom_node_dispatch_node_change_event(n->owner, n,
-				n->parent, DOM_MUTATION_REMOVAL, &success);
-
-		n->parent = NULL;
-	}
-
-	success = true;
-	_dom_dispatch_subtree_modified_event(parent->owner, parent,
-			&success);
+		parent->last_child = first->previous;
 
 	first->previous = NULL;
 	last->next = NULL;
 
-	return err;
+	/* Dispatch a DOMSubtreeModified event: we care not if it fails */
+	success = true;
+	(void) _dom_dispatch_subtree_modified_event(parent->owner, parent,
+			&success);
+
+	return DOM_NO_ERR;
 }
 
 /**

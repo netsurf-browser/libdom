@@ -1,5 +1,12 @@
 <?xml version="1.0"?><?TEST-STYLE PIDATA?>
 <!DOCTYPE staff SYSTEM "staff.dtd" [
+   <!ATTLIST entElement 
+          attr1 CDATA "Attr">
+   <!ATTLIST address
+          domestic CDATA #IMPLIED 
+          street CDATA "Yes">
+   <!ATTLIST entElement 
+          domestic CDATA "MALE" >
    <!ENTITY ent1 "es">
    <!ENTITY ent2 "1900 Dallas Road">
    <!ENTITY ent3 "Texas">

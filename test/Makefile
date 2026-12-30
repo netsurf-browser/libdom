@@ -82,5 +82,7 @@ $(eval $(call do_xml_suite,level2/html,dom1-interfaces.xml))
 
 CLEAN_ITEMS := $(DIR)INDEX
 
+DIR_FUZZ_ITEMS := $(DIR_FUZZ_ITEMS) fuzzhtml:data/fuzzhtml:afl-html.dict:text:10000
+
 include $(NSBUILD)/Makefile.subdir
 

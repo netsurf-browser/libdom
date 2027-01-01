@@ -1435,7 +1435,7 @@ dom_exception dom_document_dup_node(dom_document *doc, dom_node *node,
 	dom_node_internal *n = (dom_node_internal *) node;
 	dom_node_internal *ret;
 	dom_exception err;
-	dom_node_internal *child, *r;
+	dom_node_internal *child, *r, *appended;
 	dom_user_data *ud;
 
 	if (_dom_node_readonly_owner(&doc->base) || _dom_node_readonly(n))
@@ -1480,13 +1480,13 @@ dom_exception dom_document_dup_node(dom_document *doc, dom_node *node,
 				return err;
 			}
 
-			err = dom_node_append_child(ret, r, (void *) &r);
+			err = dom_node_append_child(ret, r, (void *) &appended);
+			dom_node_unref(r);
 			if (err != DOM_NO_ERR) {
 				dom_node_unref(ret);
-				dom_node_unref(r);
 				return err;
 			}
-			dom_node_unref(r);
+			dom_node_unref(appended);
 
 			child = child->next;
 		}

@@ -2238,9 +2238,13 @@ void _dom_node_replace(dom_node_internal *old,
 		/* All we're doing is removing old */
 		if (old->previous == NULL) {
 			old->parent->first_child = old->next;
+		} else {
+			old->previous->next = old->next;
 		}
 		if (old->next == NULL) {
 			old->parent->last_child = old->previous;
+		} else {
+			old->next->previous = old->previous;
 		}
 		old->previous = old->next = old->parent = NULL;
 		return;

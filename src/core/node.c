@@ -247,11 +247,14 @@ void _dom_node_finalise(dom_node_internal *node)
 		node->namespace = NULL;
 	}
 
-	/* Destroy all the child nodes of this node */
+	/* Destroy all the child nodes of this node.  One that is still
+	 * referenced survives, so it must not keep links to the siblings. */
 	p = node->first_child;
 	while (p != NULL) {
 		n = p->next;
 		p->parent = NULL;
+		p->next = NULL;
+		p->previous = NULL;
 		dom_node_try_destroy(p);
 		p = n;
 	}

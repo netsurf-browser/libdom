@@ -1,5 +1,8 @@
 # Keywords taken from https://html.spec.whatwg.org
 
+"\x0a"
+"\x0d"
+"\x0d\x0a"
 "/>"
 "<![CDATA["
 
@@ -71,6 +74,7 @@
 "<meta"
 "<meter"
 "<nav"
+"<nobr"
 "<noscript"
 "<object"
 "<ol"
@@ -79,6 +83,7 @@
 "<output"
 "<p"
 "<picture"
+"<plaintext"
 "<pre"
 "<progress"
 "<q"
